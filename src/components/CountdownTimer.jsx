@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-export default function CountdownTimer({ targetDate = '2026-12-24T10:00:00' }) {
+export default function CountdownTimer({ targetDate = '2026-12-24T10:30:00+05:30' }) {
   const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
 
   function calculateTimeLeft() {
@@ -37,10 +37,10 @@ export default function CountdownTimer({ targetDate = '2026-12-24T10:00:00' }) {
           key={idx}
           className="flex flex-col items-center justify-center w-16 sm:w-20 py-2.5 sm:py-3.5 rounded-2xl bg-white/90 border border-black/[0.06] shadow-apple-card transition-all duration-300 hover:shadow-apple-card-hover hover:-translate-y-0.5"
         >
-          <span className="font-display text-2xl sm:text-3xl font-extrabold text-[#1d1d1f] tracking-tight">
+          <span className="font-sans text-xl sm:text-2xl font-bold tabular-nums text-[#1d1d1f] tracking-tight">
             {String(unit.value).padStart(2, '0')}
           </span>
-          <span className="text-[10px] sm:text-[11px] text-[#86868b] uppercase tracking-wider font-semibold mt-0.5">
+          <span className="font-sans text-[10px] text-[#86868b] uppercase tracking-[0.12em] font-medium mt-1">
             {unit.label}
           </span>
         </div>

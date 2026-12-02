@@ -149,7 +149,7 @@ export default function App() {
   const handleAddToCalendar = () => {
     const title = encodeURIComponent('Arif & Jahana Wedding');
     const details = encodeURIComponent(
-      'Nikah & Wedding Reception of Arif & Jahana at Al Fitra Auditorium (Kids Park), East Kizhakkoth, Kozhikode'
+      'Wedding Reception of Arif & Jahana at Al Fitra Auditorium (Kids Park), East Kizhakkoth, Kozhikode'
     );
     const location = encodeURIComponent('Kids Park - Al Fitrah, East Kizhakkoth, Kerala');
     const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=20261224T050000Z/20261224T110000Z&details=${details}&location=${location}`;
@@ -166,17 +166,17 @@ export default function App() {
         
         {/* HERO SECTION */}
         <PhysicsCard chaosMode={chaosMode} id="hero">
-          <section className="apple-card rounded-[32px] p-7 sm:p-12 text-center relative group">
+          <section className="apple-card rounded-[32px] p-7 sm:p-11 text-center relative group">
             
             {/* Header & Bismillah */}
-            <div className="space-y-4 mb-8">
-              <div className="font-arabic text-2xl sm:text-3xl text-[#1d1d1f] font-normal pt-1 tracking-wide">
+            <div className="space-y-3 mb-7">
+              <div className="font-arabic text-2xl sm:text-[28px] text-[#1d1d1f] font-normal pt-1 leading-relaxed">
                 بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
               </div>
 
-              <p className="font-cormorant italic text-sm sm:text-base text-[#6e6e73] max-w-sm mx-auto leading-relaxed">
-                "And He has put between you affection and mercy"
-                <span className="block text-xs font-sans not-italic text-[#86868b] mt-0.5 tracking-wide">
+              <p className="font-cormorant italic text-base sm:text-lg text-[#6e6e73] max-w-sm mx-auto leading-relaxed">
+                &ldquo;And He has put between you affection and mercy&rdquo;
+                <span className="block font-sans text-[11px] not-italic text-[#86868b] mt-1 tracking-[0.14em] uppercase font-medium">
                   Surah Ar-Rum 30:21
                 </span>
               </p>
@@ -189,15 +189,15 @@ export default function App() {
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={() => { strokeRef.current.isDrawing = false; }}
-              className="my-10 space-y-2 select-none touch-none cursor-pointer"
+              className="my-8 sm:my-9 space-y-2.5 select-none touch-none cursor-pointer"
             >
               <h1
                 dir={showArabicNames ? 'rtl' : 'ltr'}
                 lang={showArabicNames ? 'ar' : 'en'}
                 className={`${
                   showArabicNames
-                    ? 'font-arabic text-5xl sm:text-7xl leading-tight'
-                    : 'font-luxury text-5xl sm:text-7xl tracking-wide'
+                    ? 'font-arabic text-5xl sm:text-6xl leading-tight'
+                    : 'font-luxury text-6xl sm:text-7xl tracking-[0.04em] leading-none'
                 } font-normal text-[#1d1d1f] pointer-events-none transition-opacity duration-300`}
               >
                 {showArabicNames ? 'عارف' : 'Arif'}
@@ -209,7 +209,7 @@ export default function App() {
                   data-ampersand="true"
                   onClick={handleAmpersandClick}
                   className={`${
-                    showArabicNames ? 'font-arabic text-2xl sm:text-3xl' : 'font-cormorant italic text-xl sm:text-2xl'
+                    showArabicNames ? 'font-arabic text-2xl sm:text-3xl' : 'font-cormorant italic text-2xl sm:text-3xl'
                   } text-[#b89562] select-none hover:scale-110 active:scale-95 transition-transform`}
                 >
                   {showArabicNames ? 'و' : '&'}
@@ -222,34 +222,34 @@ export default function App() {
                 lang={showArabicNames ? 'ar' : 'en'}
                 className={`${
                   showArabicNames
-                    ? 'font-arabic text-5xl sm:text-7xl leading-tight'
-                    : 'font-luxury text-5xl sm:text-7xl tracking-wide'
+                    ? 'font-arabic text-5xl sm:text-6xl leading-tight'
+                    : 'font-luxury text-6xl sm:text-7xl tracking-[0.04em] leading-none'
                 } font-normal text-[#1d1d1f] pointer-events-none transition-opacity duration-300`}
               >
                 {showArabicNames ? 'جهانة' : 'Jahana'}
               </h1>
             </div>
 
-            <p className="font-calligraphy text-2xl sm:text-3xl text-[#6e6e73] max-w-md mx-auto leading-snug">
+            <p className="font-cormorant italic text-base sm:text-lg text-[#6e6e73] max-w-sm mx-auto leading-relaxed">
               Together with their families, request the honour of your presence &amp; prayers
             </p>
 
             {/* Wedding Date Pill */}
             <div className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 rounded-full bg-[#f5f5f7] border border-black/[0.04]">
-              <Calendar className="w-4 h-4 text-[#b89562]" />
-              <span className="font-serif text-sm sm:text-base font-semibold text-[#1d1d1f] tracking-tight">
+              <Calendar className="w-3.5 h-3.5 text-[#b89562]" />
+              <span className="font-sans text-xs sm:text-sm font-semibold text-[#1d1d1f] tracking-wide">
                 December 24, 2026
               </span>
             </div>
 
             {/* Live Countdown */}
-            <CountdownTimer targetDate="2026-12-24T10:00:00" />
+            <CountdownTimer targetDate="2026-12-24T10:30:00+05:30" />
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <button
                 onClick={handleAddToCalendar}
-                className="apple-pill-btn px-6 py-3 text-xs tracking-wider flex items-center gap-2 shadow-apple-pill"
+                className="apple-pill-btn px-6 py-3 text-xs tracking-wide flex items-center gap-2 shadow-apple-pill"
               >
                 <CalendarPlus className="w-3.5 h-3.5" />
                 <span>Save Date</span>
@@ -257,7 +257,7 @@ export default function App() {
 
               <button
                 onClick={handleShare}
-                className="apple-secondary-btn px-5 py-3 text-xs tracking-wider flex items-center gap-2"
+                className="apple-secondary-btn px-5 py-3 text-xs tracking-wide flex items-center gap-2"
               >
                 <Share2 className="w-3.5 h-3.5 text-[#6e6e73]" />
                 <span>Share Invite</span>
@@ -317,7 +317,7 @@ export default function App() {
                   </h3>
                   <div className="text-xs text-[#6e6e73] mt-1.5 space-y-1">
                     <p className="flex justify-between">
-                      <span>Nikah & Reception:</span>
+                      <span>Wedding Reception:</span>
                       <strong className="text-[#1d1d1f]">10:30 AM</strong>
                     </p>
                     <p className="flex justify-between">
