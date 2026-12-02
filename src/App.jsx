@@ -12,7 +12,6 @@ import {
   CalendarPlus
 } from 'lucide-react';
 import SparklePhysicsCanvas from './components/SparklePhysicsCanvas';
-import MusicPlayer from './components/MusicPlayer';
 import CountdownTimer from './components/CountdownTimer';
 import PhysicsCard from './components/PhysicsCard';
 
@@ -161,9 +160,6 @@ export default function App() {
     <div className="min-h-screen bg-[#fbfbfd] text-[#1d1d1f] relative selection:bg-[#1d1d1f] selection:text-white font-sans pb-24 overflow-x-hidden">
       {/* Sinking Sand Crystals in Water Particle Canvas */}
       <SparklePhysicsCanvas chaosMode={chaosMode} setChaosMode={setChaosMode} />
-
-      {/* Floating Dynamic Music Player */}
-      <MusicPlayer audioSrc="/music.mp3" />
 
       {/* Main Container */}
       <main className="max-w-xl mx-auto px-4 pt-12 sm:pt-16 space-y-8 relative z-20">
