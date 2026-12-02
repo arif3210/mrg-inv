@@ -201,7 +201,7 @@ export default function App() {
                 className={`${
                   showArabicNames
                     ? 'font-arabic text-5xl sm:text-7xl leading-tight'
-                    : 'font-calligraphy text-6xl sm:text-8xl leading-tight'
+                    : 'font-luxury text-5xl sm:text-7xl tracking-wide'
                 } font-normal text-[#1d1d1f] pointer-events-none transition-opacity duration-300`}
               >
                 {showArabicNames ? 'عارف' : 'Arif'}
@@ -213,7 +213,7 @@ export default function App() {
                   data-ampersand="true"
                   onClick={handleAmpersandClick}
                   className={`${
-                    showArabicNames ? 'font-arabic text-2xl sm:text-3xl' : 'font-calligraphy text-3xl sm:text-4xl'
+                    showArabicNames ? 'font-arabic text-2xl sm:text-3xl' : 'font-cormorant italic text-xl sm:text-2xl'
                   } text-[#b89562] select-none hover:scale-110 active:scale-95 transition-transform`}
                 >
                   {showArabicNames ? 'و' : '&'}
@@ -227,7 +227,7 @@ export default function App() {
                 className={`${
                   showArabicNames
                     ? 'font-arabic text-5xl sm:text-7xl leading-tight'
-                    : 'font-calligraphy text-6xl sm:text-8xl leading-tight'
+                    : 'font-luxury text-5xl sm:text-7xl tracking-wide'
                 } font-normal text-[#1d1d1f] pointer-events-none transition-opacity duration-300`}
               >
                 {showArabicNames ? 'جهانة' : 'Jahana'}
