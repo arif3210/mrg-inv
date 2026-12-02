@@ -4,7 +4,8 @@ import {
   MapPin,
   Clock,
   Sparkles,
-  Gamepad2,
+  Trophy,
+  X,
   Share2,
   Navigation,
   CheckCircle,
@@ -13,17 +14,15 @@ import {
 import SparklePhysicsCanvas from './components/SparklePhysicsCanvas';
 import MusicPlayer from './components/MusicPlayer';
 import CountdownTimer from './components/CountdownTimer';
-import SparkleCollectorGame from './components/SparkleCollectorGame';
-import SudokuGame from './components/SudokuGame';
-import FindJahanaGame from './components/FindJahanaGame';
 import PhysicsCard from './components/PhysicsCard';
 
-// Lazy load Limbo Easter Egg at the very end to ensure zero impact on initial site performance
+// Lazy load heavy/secondary overlays so initial site load remains crisp
+const FindJahanaGame = lazy(() => import('./components/FindJahanaGame'));
 const LimboEasterEgg = lazy(() => import('./components/LimboEasterEgg'));
 
 export default function App() {
   const [chaosMode, setChaosMode] = useState(false);
-  const [activeGameTab, setActiveGameTab] = useState('sparkles'); // 'sparkles' | 'sudoku'
+  const [isReachJahanaOpen, setIsReachJahanaOpen] = useState(false);
   const [isEasterEggOpen, setIsEasterEggOpen] = useState(false);
 
   // Secret circle gesture detection around the couple's names
@@ -142,13 +141,8 @@ export default function App() {
         <PhysicsCard chaosMode={chaosMode} id="hero">
           <section className="apple-card rounded-[32px] p-7 sm:p-12 text-center relative group">
             
-            {/* Header Tag & Bismillah */}
+            {/* Header & Bismillah */}
             <div className="space-y-4 mb-8">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#f5f5f7] border border-black/[0.04] text-[11px] font-semibold text-[#86868b] tracking-widest uppercase">
-                <Sparkles className="w-3 h-3 text-[#b89562]" />
-                <span>The Wedding Celebration</span>
-              </div>
-              
               <div className="font-arabic text-2xl sm:text-3xl text-[#1d1d1f] font-normal pt-1 tracking-wide">
                 بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
               </div>
@@ -306,63 +300,6 @@ export default function App() {
           </section>
         </PhysicsCard>
 
-        {/* INTERACTIVE GAMES SECTION */}
-        <PhysicsCard chaosMode={chaosMode} id="games">
-          <section className="space-y-4">
-            <div className="text-center space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-black/[0.06] text-[11px] font-semibold text-[#86868b] uppercase tracking-wider shadow-sm">
-                <Gamepad2 className="w-3 h-3 text-[#b89562]" />
-                <span>Celebration Mini-Games</span>
-              </div>
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1d1d1f] tracking-tight">
-                Guest Activities
-              </h2>
-              <p className="text-xs text-[#6e6e73]">
-                Play interactive mini-games to send blessings to Arif & Jahana
-              </p>
-            </div>
-
-            {/* Tabs */}
-            <div className="flex justify-center gap-1.5 p-1 bg-[#f5f5f7] rounded-2xl max-w-sm mx-auto border border-black/[0.04]">
-              <button
-                onClick={() => setActiveGameTab('sparkles')}
-                className={`flex-1 py-2 px-2 rounded-xl text-xs font-semibold transition-all ${
-                  activeGameTab === 'sparkles'
-                    ? 'bg-white text-[#1d1d1f] shadow-sm font-bold'
-                    : 'text-[#86868b] hover:text-[#1d1d1f]'
-                }`}
-              >
-                Crystal Catcher
-              </button>
-              <button
-                onClick={() => setActiveGameTab('sudoku')}
-                className={`flex-1 py-2 px-2 rounded-xl text-xs font-semibold transition-all ${
-                  activeGameTab === 'sudoku'
-                    ? 'bg-white text-[#1d1d1f] shadow-sm font-bold'
-                    : 'text-[#86868b] hover:text-[#1d1d1f]'
-                }`}
-              >
-                Wedding Sudoku
-              </button>
-              <button
-                onClick={() => setActiveGameTab('findJahana')}
-                className={`flex-1 py-2 px-2 rounded-xl text-xs font-semibold transition-all ${
-                  activeGameTab === 'findJahana'
-                    ? 'bg-white text-[#1d1d1f] shadow-sm font-bold'
-                    : 'text-[#86868b] hover:text-[#1d1d1f]'
-                }`}
-              > 
-                Reach Jahana
-              </button>
-            </div>
-
-            {/* Active Game */}
-            {activeGameTab === 'sparkles' && <SparkleCollectorGame />}
-            {activeGameTab === 'sudoku' && <SudokuGame />}
-            {activeGameTab === 'findJahana' && <FindJahanaGame />}
-          </section>
-        </PhysicsCard>
-
         {/* MINIMAL FOOTER */}
         <footer className="text-center space-y-2 pt-8 pb-10 text-[#86868b] text-xs">
           <div className="flex items-center justify-center gap-2 text-[#b89562]">
@@ -379,8 +316,51 @@ export default function App() {
           <p className="text-[10px] text-[#86868b]/70">
             A celebration of love, barakah, and togetherness
           </p>
+
+          <div className="pt-3">
+            <button
+              onClick={() => setIsReachJahanaOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white border border-black/[0.06] text-[11px] font-medium text-[#6e6e73] hover:text-[#1d1d1f] shadow-sm transition-all"
+            >
+              <Trophy className="w-3 h-3 text-[#b89562]" />
+              <span>Play Wedding Maze</span>
+            </button>
+          </div>
         </footer>
       </main>
+
+      {/* Wedding Maze Mini-Game Modal (Launched from footer) */}
+      {isReachJahanaOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto"
+          onClick={() => setIsReachJahanaOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-lg my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-end mb-2">
+              <button
+                onClick={() => setIsReachJahanaOpen(false)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/95 text-[#1d1d1f] text-xs font-semibold shadow-md border border-black/[0.08] hover:bg-white transition-colors"
+                aria-label="Close Wedding Maze"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Close</span>
+              </button>
+            </div>
+            <Suspense
+              fallback={
+                <div className="apple-card rounded-3xl p-8 text-center text-xs text-[#86868b]">
+                  Loading Wedding Maze...
+                </div>
+              }
+            >
+              <FindJahanaGame />
+            </Suspense>
+          </div>
+        </div>
+      )}
 
       {/* Secret Limbo Easter Egg Overlay (Lazy-loaded, 0kb impact on initial page load) */}
       <Suspense fallback={null}>
