@@ -22,23 +22,39 @@ const LimboEasterEgg = lazy(() => import('./components/LimboEasterEgg'));
 
 export default function App() {
   const [chaosMode, setChaosMode] = useState(false);
+  const [showArabicNames, setShowArabicNames] = useState(false);
   const [isReachJahanaOpen, setIsReachJahanaOpen] = useState(false);
   const [isEasterEggOpen, setIsEasterEggOpen] = useState(false);
 
-  // Secret circle gesture detection around the couple's names
+  // Secret circle gesture (Easter egg) + swipe/double-tap (Arabic names) on couple's names
   const namesRef = useRef(null);
   const strokeRef = useRef({
     isDrawing: false,
     cx: 0,
     cy: 0,
+    startX: 0,
+    startY: 0,
     accumulatedAngle: 0,
     lastAngle: 0,
     maxDist: 0,
   });
   const tapCountRef = useRef(0);
+  const lastNameTapRef = useRef(0);
 
   const handlePointerDown = (e) => {
     if (!namesRef.current) return;
+
+    // Mobile-friendly double-tap detection (ignore taps on the & Easter egg trigger)
+    if (!e.target?.dataset?.ampersand) {
+      const now = Date.now();
+      if (now - lastNameTapRef.current < 320) {
+        lastNameTapRef.current = 0;
+        setShowArabicNames((prev) => !prev);
+      } else {
+        lastNameTapRef.current = now;
+      }
+    }
+
     const rect = namesRef.current.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
@@ -50,6 +66,8 @@ export default function App() {
       isDrawing: true,
       cx,
       cy,
+      startX: x,
+      startY: y,
       accumulatedAngle: 0,
       lastAngle: angle,
       maxDist: Math.hypot(x - cx, y - cy),
@@ -84,8 +102,21 @@ export default function App() {
     }
   };
 
-  const handlePointerUp = () => {
-    strokeRef.current.isDrawing = false;
+  const handlePointerUp = (e) => {
+    const stroke = strokeRef.current;
+    if (stroke.isDrawing && e?.clientX !== undefined) {
+      const swipeDx = e.clientX - stroke.startX;
+      const swipeDy = e.clientY - stroke.startY;
+      // Straight horizontal swipe across the names toggles Arabic script
+      if (
+        Math.abs(swipeDx) >= 45 &&
+        Math.abs(swipeDy) <= 45 &&
+        Math.abs(stroke.accumulatedAngle) < Math.PI * 1.1
+      ) {
+        setShowArabicNames((prev) => !prev);
+      }
+    }
+    stroke.isDrawing = false;
   };
 
   const handleAmpersandClick = () => {
@@ -155,36 +186,56 @@ export default function App() {
               </p>
             </div>
 
-            {/* Couple Names in Refined Luxury Italian Typography (Draw circle outside to trigger easter egg) */}
+            {/* Couple Names in Luxury Italian Typography (Swipe or double-click for Arabic, draw circle for easter egg) */}
             <div
               ref={namesRef}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
+              onPointerCancel={() => { strokeRef.current.isDrawing = false; }}
               className="my-10 space-y-2 select-none touch-none cursor-pointer"
             >
-              <h1 className="font-luxury text-5xl sm:text-7xl font-normal text-[#1d1d1f] tracking-wide pointer-events-none">
-                Arif
+              <h1
+                dir={showArabicNames ? 'rtl' : 'ltr'}
+                lang={showArabicNames ? 'ar' : 'en'}
+                className={`${
+                  showArabicNames
+                    ? 'font-arabic text-5xl sm:text-7xl leading-tight'
+                    : 'font-calligraphy text-6xl sm:text-8xl leading-tight'
+                } font-normal text-[#1d1d1f] pointer-events-none transition-opacity duration-300`}
+              >
+                {showArabicNames ? 'عارف' : 'Arif'}
               </h1>
               
               <div className="flex items-center justify-center gap-3 my-2 text-[#b89562]">
                 <span className="h-[1px] w-12 bg-black/[0.08]" />
                 <span
+                  data-ampersand="true"
                   onClick={handleAmpersandClick}
-                  className="font-cormorant italic text-xl sm:text-2xl text-[#b89562] select-none hover:scale-110 active:scale-95 transition-transform"
+                  className={`${
+                    showArabicNames ? 'font-arabic text-2xl sm:text-3xl' : 'font-calligraphy text-3xl sm:text-4xl'
+                  } text-[#b89562] select-none hover:scale-110 active:scale-95 transition-transform`}
                 >
-                  &
+                  {showArabicNames ? 'و' : '&'}
                 </span>
                 <span className="h-[1px] w-12 bg-black/[0.08]" />
               </div>
 
-              <h1 className="font-luxury text-5xl sm:text-7xl font-normal text-[#1d1d1f] tracking-wide pointer-events-none">
-                Jahana
+              <h1
+                dir={showArabicNames ? 'rtl' : 'ltr'}
+                lang={showArabicNames ? 'ar' : 'en'}
+                className={`${
+                  showArabicNames
+                    ? 'font-arabic text-5xl sm:text-7xl leading-tight'
+                    : 'font-calligraphy text-6xl sm:text-8xl leading-tight'
+                } font-normal text-[#1d1d1f] pointer-events-none transition-opacity duration-300`}
+              >
+                {showArabicNames ? 'جهانة' : 'Jahana'}
               </h1>
             </div>
 
-            <p className="text-xs sm:text-sm text-[#86868b] tracking-wider uppercase font-medium">
-              Together with their families, request the honour of your presence & prayers
+            <p className="font-calligraphy text-2xl sm:text-3xl text-[#6e6e73] max-w-md mx-auto leading-snug">
+              Together with their families, request the honour of your presence &amp; prayers
             </p>
 
             {/* Wedding Date Pill */}
