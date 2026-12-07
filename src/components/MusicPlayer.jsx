@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Volume2, VolumeX, Music, AlertCircle, Loader2 } from 'lucide-react';
 
+const DEFAULT_VOLUME = 0.28; // Comfortable ambient volume (28%)
+
 export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -8,54 +10,72 @@ export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
   const [loadError, setLoadError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const audioRef = useRef(null);
+  const containerRef = useRef(null);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
+    let isCancelled = false;
+    let autoplayAttempted = false;
+    let cleanupInteraction = () => {};
+
     setIsLoading(true);
     setLoadError(false);
     setErrorMessage('');
 
-    // Start loading audio in background after website is displayed
     audio.src = audioSrc;
-    audio.volume = 0.10; // Gentle low volume (10% as requested)
+    audio.volume = DEFAULT_VOLUME;
     audio.load();
 
+    const attachFirstGesturePlay = () => {
+      cleanupInteraction();
+      const startOnInteraction = (e) => {
+        if (isCancelled) return;
+        // Let the MusicPlayer pill's own button handle clicks directly without double-toggling
+        if (containerRef.current?.contains(e.target)) return;
+        audio.volume = DEFAULT_VOLUME;
+        audio
+          .play()
+          .then(() => {
+            if (!isCancelled) setIsPlaying(true);
+            cleanupInteraction();
+          })
+          .catch(() => {});
+      };
+
+      const events = ['pointerdown', 'touchend', 'click', 'keydown'];
+      events.forEach((evt) => window.addEventListener(evt, startOnInteraction, { passive: true }));
+
+      cleanupInteraction = () => {
+        events.forEach((evt) => window.removeEventListener(evt, startOnInteraction));
+      };
+    };
+
     const attemptAutoplay = () => {
+      if (isCancelled || autoplayAttempted) return;
+      autoplayAttempted = true;
       setIsLoading(false);
       setLoadError(false);
 
+      audio.volume = DEFAULT_VOLUME;
       const playPromise = audio.play();
       if (playPromise !== undefined) {
         playPromise
           .then(() => {
-            setIsPlaying(true);
+            if (!isCancelled) setIsPlaying(true);
           })
           .catch(() => {
-            // Browser blocked unmuted autoplay until user interaction
-            setIsPlaying(false);
-            const startOnInteraction = () => {
-              audio
-                .play()
-                .then(() => {
-                  setIsPlaying(true);
-                })
-                .catch(() => {});
-            };
-
-            window.addEventListener('pointerdown', startOnInteraction, { once: true });
-            window.addEventListener('touchstart', startOnInteraction, { once: true });
-            window.addEventListener('keydown', startOnInteraction, { once: true });
+            if (!isCancelled) {
+              setIsPlaying(false);
+              attachFirstGesturePlay();
+            }
           });
       }
     };
 
-    const handleCanPlay = () => {
-      attemptAutoplay();
-    };
-
     const handleError = () => {
+      if (isCancelled) return;
       setIsLoading(false);
       setLoadError(true);
       setErrorMessage("Place 'music.mp3' in /public folder");
@@ -63,21 +83,25 @@ export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
     };
 
     const handleEnded = () => {
-      setIsPlaying(false);
-      if (audio) {
-        audio.currentTime = 0;
-        audio.play().catch(() => {});
-      }
+      if (isCancelled || !audio) return;
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
     };
 
-    audio.addEventListener('canplaythrough', handleCanPlay, { once: true });
-    audio.addEventListener('canplay', handleCanPlay, { once: true });
+    if (audio.readyState >= 2) {
+      attemptAutoplay();
+    }
+
+    audio.addEventListener('canplay', attemptAutoplay, { once: true });
+    audio.addEventListener('canplaythrough', attemptAutoplay, { once: true });
     audio.addEventListener('error', handleError);
     audio.addEventListener('ended', handleEnded);
 
     return () => {
-      audio.removeEventListener('canplaythrough', handleCanPlay);
-      audio.removeEventListener('canplay', handleCanPlay);
+      isCancelled = true;
+      cleanupInteraction();
+      audio.removeEventListener('canplay', attemptAutoplay);
+      audio.removeEventListener('canplaythrough', attemptAutoplay);
       audio.removeEventListener('error', handleError);
       audio.removeEventListener('ended', handleEnded);
     };
@@ -91,16 +115,17 @@ export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
       try {
         audio.pause();
         setIsPlaying(false);
-      } catch (err) {}
+      } catch {}
     } else {
       try {
+        audio.volume = DEFAULT_VOLUME;
         const playPromise = audio.play();
         if (playPromise !== undefined) {
           await playPromise;
           setIsPlaying(true);
           setLoadError(false);
         }
-      } catch (err) {
+      } catch {
         setIsPlaying(false);
         if (audio.networkState === HTMLMediaElement.NETWORK_NO_SOURCE || audio.error) {
           setLoadError(true);
@@ -118,44 +143,50 @@ export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
   };
 
   return (
-    <div className="fixed top-5 right-4 z-50">
-      <audio ref={audioRef} preload="auto" loop playsInline />
+    <div ref={containerRef} className="fixed top-5 right-4 z-50">
+      <audio ref={audioRef} autoPlay preload="auto" loop playsInline />
 
       <div className="relative group">
-        <button
-          onClick={togglePlay}
-          aria-label={isPlaying ? 'Pause music' : 'Play music'}
-          className={`flex items-center gap-2.5 px-3.5 py-2 rounded-full transition-all duration-300 shadow-apple-pill border ${
+        <div
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-full transition-all duration-300 shadow-apple-pill border ${
             isPlaying
               ? 'bg-[#1d1d1f] text-white border-transparent'
               : 'bg-white/90 backdrop-blur-md text-[#1d1d1f] border-black/[0.08] hover:border-black/[0.18]'
           }`}
         >
-          {/* Animated Equalizer, Spinner or Music Note */}
-          <div className="relative flex items-center justify-center w-4 h-4">
-            {isLoading ? (
-              <Loader2 className="w-3.5 h-3.5 text-[#b89562] animate-spin" />
-            ) : isPlaying ? (
-              <div className="flex items-end gap-0.5 h-3">
-                <span className="w-0.5 bg-white animate-[pulse_0.6s_ease-in-out_infinite] h-full" />
-                <span className="w-0.5 bg-white/70 animate-[pulse_0.4s_ease-in-out_infinite_0.2s] h-2/3" />
-                <span className="w-0.5 bg-white animate-[pulse_0.8s_ease-in-out_infinite_0.4s] h-4/5" />
-              </div>
-            ) : (
-              <Music className="w-3.5 h-3.5 text-[#1d1d1f]" />
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={isPlaying ? 'Pause music' : 'Play music'}
+            className="flex items-center gap-2.5 focus:outline-none"
+          >
+            {/* Animated Equalizer, Spinner or Music Note */}
+            <div className="relative flex items-center justify-center w-4 h-4">
+              {isLoading ? (
+                <Loader2 className="w-3.5 h-3.5 text-[#b89562] animate-spin" />
+              ) : isPlaying ? (
+                <div className="flex items-end gap-0.5 h-3">
+                  <span className="w-0.5 bg-white animate-[pulse_0.6s_ease-in-out_infinite] h-full" />
+                  <span className="w-0.5 bg-white/70 animate-[pulse_0.4s_ease-in-out_infinite_0.2s] h-2/3" />
+                  <span className="w-0.5 bg-white animate-[pulse_0.8s_ease-in-out_infinite_0.4s] h-4/5" />
+                </div>
+              ) : (
+                <Music className="w-3.5 h-3.5 text-[#1d1d1f]" />
+              )}
+            </div>
 
-          <span className="text-xs font-medium tracking-tight">
-            {isLoading
-              ? 'Loading MP3...'
-              : isPlaying
-              ? 'Pause Music'
-              : 'Play Music'}
-          </span>
+            <span className="text-xs font-medium tracking-tight">
+              {isLoading
+                ? 'Loading MP3...'
+                : isPlaying
+                ? 'Pause Music'
+                : 'Play Music'}
+            </span>
+          </button>
 
           {isPlaying && (
             <button
+              type="button"
               onClick={toggleMute}
               className="p-0.5 hover:opacity-80 transition-opacity ml-0.5"
               aria-label={isMuted ? 'Unmute' : 'Mute'}
@@ -163,7 +194,7 @@ export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
               {isMuted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5 text-white" />}
             </button>
           )}
-        </button>
+        </div>
 
         {loadError && (
           <div className="absolute top-12 right-0 w-60 p-3 rounded-2xl bg-white border border-black/[0.08] text-xs text-[#1d1d1f] shadow-apple-card-hover backdrop-blur-md">

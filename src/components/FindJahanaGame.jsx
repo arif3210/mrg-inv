@@ -15,11 +15,13 @@ import {
   Crown,
   Loader2,
   Globe,
-  HardDrive
+  HardDrive,
+  Users
 } from 'lucide-react';
 import { playSound } from '../utils/audioFx';
 import {
   fetchLeaderboard,
+  findExistingScoreByName,
   submitLeaderboardScore,
   isCloudLeaderboardEnabled
 } from '../utils/leaderboard';
@@ -132,13 +134,23 @@ export default function FindJahanaGame() {
 
   // Leaderboard & submission state
   const [leaderboard, setLeaderboard] = useState([]);
+  const [teamTotals, setTeamTotals] = useState({
+    groom: 0,
+    bride: 0,
+    groomPlayers: 0,
+    bridePlayers: 0,
+  });
   const [boardSource, setBoardSource] = useState(isCloudLeaderboardEnabled() ? 'cloud' : 'local');
   const [isLoadingBoard, setIsLoadingBoard] = useState(false);
   const [playerName, setPlayerName] = useState('');
+  const [playerSide, setPlayerSide] = useState('');
+  const [showSideScores, setShowSideScores] = useState(false);
+  const [sideFilter, setSideFilter] = useState('all'); // 'all' | 'groom' | 'bride'
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [lastSavedId, setLastSavedId] = useState(null);
   const [saveStatusMsg, setSaveStatusMsg] = useState('');
+  const [pendingDuplicate, setPendingDuplicate] = useState(null);
   const [isPhoneOrTouch, setIsPhoneOrTouch] = useState(() => {
     if (typeof window === 'undefined') return true;
     const coarse = window.matchMedia?.('(pointer: coarse)').matches;
@@ -156,6 +168,7 @@ export default function FindJahanaGame() {
   const touchStartRef = useRef({ x: 0, y: 0 });
   const touchMovedRef = useRef(false);
   const flashTimerRef = useRef(null);
+  const nameInputRef = useRef(null);
 
   playerPosRef.current = playerPos;
   levelDataRef.current = levelData;
@@ -178,8 +191,9 @@ export default function FindJahanaGame() {
 
   const refreshLeaderboard = useCallback(async () => {
     setIsLoadingBoard(true);
-    const { entries, source } = await fetchLeaderboard();
+    const { entries, teamTotals: totals, source } = await fetchLeaderboard();
     setLeaderboard(entries);
+    if (totals) setTeamTotals(totals);
     setBoardSource(source);
     setIsLoadingBoard(false);
   }, []);
@@ -240,6 +254,7 @@ export default function FindJahanaGame() {
     setSubmitError('');
     setLastSavedId(null);
     setSaveStatusMsg('');
+    setPendingDuplicate(null);
     setFlashMsg('');
     setActiveView('play');
     setGameStatus('playing');
@@ -463,27 +478,23 @@ export default function FindJahanaGame() {
     }, 110);
   };
 
-  const handleSaveScore = async (e) => {
-    e.preventDefault();
-    const trimmed = playerName.trim();
-    if (!trimmed) {
-      setSubmitError('Please enter your name to save your score.');
-      return;
-    }
-
+  const commitScoreSubmission = async (trimmedName, side) => {
     setIsSubmitting(true);
     setSubmitError('');
     setSaveStatusMsg('');
     try {
-      const { entry, entries, source, outcome } = await submitLeaderboardScore({
-        name: trimmed,
+      const { entry, entries, teamTotals: totals, source, outcome } = await submitLeaderboardScore({
+        name: trimmedName,
+        side,
         score,
         mazesCleared,
         giftsCollected,
       });
       setLeaderboard(entries);
+      if (totals) setTeamTotals(totals);
       setBoardSource(source);
       setLastSavedId(entry.id);
+      setPendingDuplicate(null);
       if (outcome === 'updated') {
         setSaveStatusMsg(`New personal best! Updated ${entry.name}'s score to ${entry.score} pts.`);
       } else if (outcome === 'kept-higher') {
@@ -497,6 +508,45 @@ export default function FindJahanaGame() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleSaveScore = async (e) => {
+    e.preventDefault();
+    const trimmed = playerName.trim();
+    if (!trimmed) {
+      setSubmitError('Please enter your name to save your score.');
+      return;
+    }
+    if (!playerSide) {
+      setSubmitError('Please select Team Groom or Team Bride.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitError('');
+    try {
+      const existing = await findExistingScoreByName(trimmed);
+      if (existing) {
+        setPendingDuplicate({ existing, submittedName: trimmed, submittedSide: playerSide });
+        setIsSubmitting(false);
+        return;
+      }
+      await commitScoreSubmission(trimmed, playerSide);
+    } catch (err) {
+      setSubmitError(err.message || 'Could not check leaderboard.');
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmSamePerson = async () => {
+    if (!pendingDuplicate) return;
+    await commitScoreSubmission(pendingDuplicate.submittedName, pendingDuplicate.submittedSide);
+  };
+
+  const handleChooseDifferentName = () => {
+    setPendingDuplicate(null);
+    setSubmitError('Please enter a different name (e.g. add an initial).');
+    setTimeout(() => nameInputRef.current?.focus(), 0);
   };
 
   const cols = levelData.grid[0].length;
@@ -557,20 +607,41 @@ export default function FindJahanaGame() {
           <div className="flex items-center justify-between px-3 py-2 bg-[#f5f5f7] rounded-xl text-[11px]">
             <div className="flex items-center gap-1.5 font-semibold text-[#1d1d1f]">
               <Crown className="w-3.5 h-3.5 text-[#b89562]" />
-              <span>Wedding Maze Leaderboard</span>
+              <span>Leaderboard</span>
             </div>
-            <div className="flex items-center gap-1 text-[#86868b]" title={boardSource === 'cloud' ? 'Synced globally across guests' : 'Saved on this browser'}>
-              {boardSource === 'cloud' ? (
-                <>
-                  <Globe className="w-3 h-3 text-emerald-600" />
-                  <span className="text-[10px]">Global</span>
-                </>
-              ) : (
-                <>
-                  <HardDrive className="w-3 h-3 text-[#b89562]" />
-                  <span className="text-[10px]">This Device</span>
-                </>
-              )}
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 text-[#86868b]" title={boardSource === 'cloud' ? 'Synced globally across guests' : 'Saved on this browser'}>
+                {boardSource === 'cloud' ? (
+                  <>
+                    <Globe className="w-3 h-3 text-emerald-600" />
+                    <span className="text-[10px]">Global</span>
+                  </>
+                ) : (
+                  <>
+                    <HardDrive className="w-3 h-3 text-[#b89562]" />
+                    <span className="text-[10px]">This Device</span>
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSideScores((prev) => {
+                    if (prev) setSideFilter('all');
+                    return !prev;
+                  });
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition-all ${
+                  showSideScores
+                    ? 'bg-[#1d1d1f] text-white border-[#1d1d1f]'
+                    : 'bg-white text-[#1d1d1f] border-black/[0.08] hover:border-black/[0.16]'
+                }`}
+              >
+                <Users className="w-3 h-3" />
+                <span>{showSideScores ? 'Hide Teams' : 'By Team'}</span>
+              </button>
             </div>
           </div>
 
@@ -580,68 +651,152 @@ export default function FindJahanaGame() {
             </div>
           )}
 
-          <div className="max-h-[320px] overflow-y-auto space-y-1.5 pr-0.5">
-            {isLoadingBoard ? (
-              <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#86868b]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#b89562]" />
-                <span>Loading leaderboard...</span>
-              </div>
-            ) : leaderboard.length === 0 ? (
-              <div className="py-10 px-4 text-center bg-[#f5f5f7]/60 rounded-2xl border border-black/[0.04]">
-                <Trophy className="w-7 h-7 text-[#b89562]/70 mx-auto mb-2" />
-                <p className="text-xs font-semibold text-[#1d1d1f]">No scores yet</p>
-                <p className="text-[11px] text-[#86868b] mt-0.5">
-                  Be the first guest to set a 60-second record!
-                </p>
-              </div>
-            ) : (
-              leaderboard.map((entry, idx) => {
-                const isHighlight = lastSavedId && entry.id === lastSavedId;
-                const rankBadge =
-                  idx === 0
-                    ? 'bg-amber-100 text-amber-700 border-amber-200'
-                    : idx === 1
-                    ? 'bg-slate-100 text-slate-700 border-slate-200'
-                    : idx === 2
-                    ? 'bg-orange-100 text-orange-700 border-orange-200'
-                    : 'bg-[#f5f5f7] text-[#86868b] border-black/[0.04]';
+          {/* Optional Team Standings Breakdown (Hidden until "By Team" is pressed) */}
+          {showSideScores && (
+            <div className="p-3 rounded-2xl bg-[#f5f5f7]/80 border border-black/[0.05] space-y-2.5 animate-fade-in-up">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSideFilter((prev) => (prev === 'groom' ? 'all' : 'groom'))}
+                  className={`px-3 py-2 rounded-xl border text-left transition-all ${
+                    sideFilter === 'groom'
+                      ? 'bg-white border-[#1d1d1f] shadow-sm'
+                      : 'bg-white/80 border-black/[0.05] hover:bg-white'
+                  }`}
+                >
+                  <p className="text-[10px] font-semibold text-[#86868b] uppercase tracking-wider">
+                    Team Groom
+                  </p>
+                  <p className="text-base font-bold text-[#1d1d1f] tabular-nums mt-0.5">
+                    {teamTotals.groom} <span className="text-[10px] font-medium text-[#86868b]">pts</span>
+                  </p>
+                  <p className="text-[10px] text-[#86868b]">
+                    {teamTotals.groomPlayers} {teamTotals.groomPlayers === 1 ? 'player' : 'players'}
+                  </p>
+                </button>
 
-                return (
-                  <div
-                    key={entry.id}
-                    className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all ${
-                      isHighlight
-                        ? 'bg-[#b89562]/15 border-[#b89562]/40'
-                        : 'bg-white border-black/[0.05]'
+                <button
+                  type="button"
+                  onClick={() => setSideFilter((prev) => (prev === 'bride' ? 'all' : 'bride'))}
+                  className={`px-3 py-2 rounded-xl border text-left transition-all ${
+                    sideFilter === 'bride'
+                      ? 'bg-white border-[#1d1d1f] shadow-sm'
+                      : 'bg-white/80 border-black/[0.05] hover:bg-white'
+                  }`}
+                >
+                  <p className="text-[10px] font-semibold text-[#86868b] uppercase tracking-wider">
+                    Team Bride
+                  </p>
+                  <p className="text-base font-bold text-[#1d1d1f] tabular-nums mt-0.5">
+                    {teamTotals.bride} <span className="text-[10px] font-medium text-[#86868b]">pts</span>
+                  </p>
+                  <p className="text-[10px] text-[#86868b]">
+                    {teamTotals.bridePlayers} {teamTotals.bridePlayers === 1 ? 'player' : 'players'}
+                  </p>
+                </button>
+              </div>
+
+              <div className="flex gap-1 p-1 bg-white/80 rounded-xl border border-black/[0.04] text-[11px] font-semibold">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'groom', label: 'Team Groom' },
+                  { id: 'bride', label: 'Team Bride' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSideFilter(tab.id)}
+                    className={`flex-1 py-1 px-2 rounded-lg transition-all ${
+                      sideFilter === tab.id
+                        ? 'bg-[#1d1d1f] text-white shadow-sm'
+                        : 'text-[#6e6e73] hover:text-[#1d1d1f]'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center border shrink-0 ${rankBadge}`}
-                      >
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#1d1d1f] truncate">
-                          {entry.name}
-                        </p>
-                        <p className="text-[10px] text-[#86868b]">
-                          {entry.mazesCleared} {entry.mazesCleared === 1 ? 'maze' : 'mazes'} • {entry.giftsCollected} gifts
-                        </p>
-                      </div>
-                    </div>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-                    <div className="text-right shrink-0 pl-2">
-                      <span className="text-sm font-bold text-[#b89562] tabular-nums">
-                        {entry.score}
-                      </span>
-                      <span className="text-[10px] text-[#86868b] ml-0.5">pts</span>
-                    </div>
+          {(() => {
+            const visibleEntries = (
+              sideFilter === 'all'
+                ? leaderboard
+                : leaderboard.filter((entry) => entry.side === sideFilter)
+            ).slice(0, 30);
+
+            return (
+              <div className={`${showSideScores ? 'max-h-[240px]' : 'max-h-[320px]'} overflow-y-auto space-y-1.5 pr-0.5`}>
+                {isLoadingBoard ? (
+                  <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#86868b]">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#b89562]" />
+                    <span>Loading leaderboard...</span>
                   </div>
-                );
-              })
-            )}
-          </div>
+                ) : visibleEntries.length === 0 ? (
+                  <div className="py-10 px-4 text-center bg-[#f5f5f7]/60 rounded-2xl border border-black/[0.04]">
+                    <Trophy className="w-7 h-7 text-[#b89562]/70 mx-auto mb-2" />
+                    <p className="text-xs font-semibold text-[#1d1d1f]">
+                      {sideFilter === 'bride'
+                        ? 'No Team Bride scores yet'
+                        : sideFilter === 'groom'
+                        ? 'No Team Groom scores yet'
+                        : 'No scores yet'}
+                    </p>
+                    <p className="text-[11px] text-[#86868b] mt-0.5">
+                      Be the first to set a 60-second record!
+                    </p>
+                  </div>
+                ) : (
+                  visibleEntries.map((entry, idx) => {
+                    const isHighlight = lastSavedId && entry.id === lastSavedId;
+                    const rankBadge =
+                      idx === 0
+                        ? 'bg-amber-100 text-amber-700 border-amber-200'
+                        : idx === 1
+                        ? 'bg-slate-100 text-slate-700 border-slate-200'
+                        : idx === 2
+                        ? 'bg-orange-100 text-orange-700 border-orange-200'
+                        : 'bg-[#f5f5f7] text-[#86868b] border-black/[0.04]';
+
+                    return (
+                      <div
+                        key={entry.id}
+                        className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all ${
+                          isHighlight
+                            ? 'bg-[#b89562]/15 border-[#b89562]/40'
+                            : 'bg-white border-black/[0.05]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center border shrink-0 ${rankBadge}`}
+                          >
+                            {idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#1d1d1f] truncate">
+                              {entry.name}
+                            </p>
+                            <p className="text-[10px] text-[#86868b]">
+                              {entry.mazesCleared} {entry.mazesCleared === 1 ? 'maze' : 'mazes'} • {entry.giftsCollected} gifts
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0 pl-2">
+                          <span className="text-sm font-bold text-[#b89562] tabular-nums">
+                            {entry.score}
+                          </span>
+                          <span className="text-[10px] text-[#86868b] ml-0.5">pts</span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            );
+          })()}
 
           <div className="pt-1 flex items-center justify-center gap-2">
             <button
@@ -794,35 +949,87 @@ export default function FindJahanaGame() {
                   {mazesCleared} {mazesCleared === 1 ? 'maze' : 'mazes'} cleared • {giftsCollected} gifts collected
                 </p>
 
-                <form onSubmit={handleSaveScore} className="w-full max-w-[240px] space-y-2">
-                  <input
-                    type="text"
-                    value={playerName}
-                    onChange={(e) => setPlayerName(e.target.value)}
-                    placeholder="Enter your name"
-                    maxLength={24}
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#f5f5f7] border border-black/[0.08] text-xs text-[#1d1d1f] placeholder:text-[#86868b] focus:outline-none focus:border-[#b89562]"
-                  />
+                {pendingDuplicate ? (
+                  <div className="w-full max-w-[260px] space-y-2.5 bg-[#f5f5f7] p-3.5 rounded-2xl border border-black/[0.06]">
+                    <p className="text-xs font-semibold text-[#1d1d1f] leading-snug">
+                      &ldquo;{pendingDuplicate.existing.name}&rdquo; already has{' '}
+                      <span className="text-[#b89562]">{pendingDuplicate.existing.score} pts</span>.
+                    </p>
+                    <p className="text-[11px] text-[#6e6e73]">
+                      Are you the same person?
+                    </p>
+                    <div className="flex flex-col gap-1.5 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={handleConfirmSamePerson}
+                        disabled={isSubmitting}
+                        className="w-full apple-pill-btn py-2 text-xs flex items-center justify-center gap-1.5 disabled:opacity-60"
+                      >
+                        {isSubmitting ? 'Merging...' : 'Yes, merge my score'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleChooseDifferentName}
+                        disabled={isSubmitting}
+                        className="w-full apple-secondary-btn py-2 text-xs"
+                      >
+                        No, change my name
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSaveScore} className="w-full max-w-[240px] space-y-2">
+                    <input
+                      ref={nameInputRef}
+                      type="text"
+                      value={playerName}
+                      onChange={(e) => {
+                        setPlayerName(e.target.value);
+                        if (submitError) setSubmitError('');
+                      }}
+                      placeholder="Enter your name"
+                      maxLength={24}
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#f5f5f7] border border-black/[0.08] text-xs text-[#1d1d1f] placeholder:text-[#86868b] focus:outline-none focus:border-[#b89562]"
+                    />
 
-                  {submitError && (
-                    <p className="text-[10px] text-red-500 font-medium">{submitError}</p>
-                  )}
+                    <select
+                      value={playerSide}
+                      onChange={(e) => {
+                        setPlayerSide(e.target.value);
+                        if (submitError) setSubmitError('');
+                      }}
+                      className={`w-full px-3.5 py-2 rounded-xl bg-[#f5f5f7] border border-black/[0.08] text-xs focus:outline-none focus:border-[#b89562] ${
+                        playerSide ? 'text-[#1d1d1f]' : 'text-[#86868b]'
+                      }`}
+                      aria-label="Select Team"
+                    >
+                      <option value="" disabled>
+                        Select team...
+                      </option>
+                      <option value="groom">Team Groom (Arif)</option>
+                      <option value="bride">Team Bride (Jahana)</option>
+                    </select>
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full apple-pill-btn py-2 text-xs flex items-center justify-center gap-1.5 disabled:opacity-60"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <span>Save to Leaderboard</span>
+                    {submitError && (
+                      <p className="text-[10px] text-red-500 font-medium">{submitError}</p>
                     )}
-                  </button>
-                </form>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full apple-pill-btn py-2 text-xs flex items-center justify-center gap-1.5 disabled:opacity-60"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Checking...</span>
+                        </>
+                      ) : (
+                        <span>Save to Leaderboard</span>
+                      )}
+                    </button>
+                  </form>
+                )}
 
                 <button
                   type="button"
