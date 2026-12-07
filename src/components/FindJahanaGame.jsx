@@ -138,6 +138,13 @@ export default function FindJahanaGame() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [lastSavedId, setLastSavedId] = useState(null);
+  const [saveStatusMsg, setSaveStatusMsg] = useState('');
+  const [isPhoneOrTouch, setIsPhoneOrTouch] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+    const noHover = window.matchMedia?.('(hover: none)').matches;
+    return Boolean(coarse || noHover || window.innerWidth < 768);
+  });
 
   // Refs for deterministic movement without stale closures
   const playerPosRef = useRef(playerPos);
@@ -147,6 +154,7 @@ export default function FindJahanaGame() {
   const gameStatusRef = useRef(gameStatus);
   const holdIntervalRef = useRef(null);
   const touchStartRef = useRef({ x: 0, y: 0 });
+  const touchMovedRef = useRef(false);
   const flashTimerRef = useRef(null);
 
   playerPosRef.current = playerPos;
@@ -178,7 +186,15 @@ export default function FindJahanaGame() {
 
   useEffect(() => {
     refreshLeaderboard();
+    const updateDeviceMode = () => {
+      const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+      const noHover = window.matchMedia?.('(hover: none)').matches;
+      setIsPhoneOrTouch(Boolean(coarse || noHover || window.innerWidth < 768));
+    };
+    updateDeviceMode();
+    window.addEventListener('resize', updateDeviceMode);
     return () => {
+      window.removeEventListener('resize', updateDeviceMode);
       stopHoldMove();
       clearTimeout(flashTimerRef.current);
     };
@@ -223,6 +239,7 @@ export default function FindJahanaGame() {
     setTimeLeft(ROUND_DURATION);
     setSubmitError('');
     setLastSavedId(null);
+    setSaveStatusMsg('');
     setFlashMsg('');
     setActiveView('play');
     setGameStatus('playing');
@@ -391,20 +408,44 @@ export default function FindJahanaGame() {
   }, [activeView, stepMove]);
 
   const handleTouchStart = (e) => {
+    if (!e.touches?.[0]) return;
     touchStartRef.current = {
       x: e.touches[0].clientX,
       y: e.touches[0].clientY,
     };
+    touchMovedRef.current = false;
+  };
+
+  const handleTouchMove = (e) => {
+    if (!touchStartRef.current || !e.touches?.[0] || gameStatusRef.current !== 'playing') return;
+    const dx = e.touches[0].clientX - touchStartRef.current.x;
+    const dy = e.touches[0].clientY - touchStartRef.current.y;
+    const absDx = Math.abs(dx);
+    const absDy = Math.abs(dy);
+
+    // Continuous finger-drag swiping so players can glide around corners seamlessly
+    if (Math.max(absDx, absDy) >= 26) {
+      if (absDx > absDy) {
+        slideMove(0, dx > 0 ? 1 : -1);
+      } else {
+        slideMove(dy > 0 ? 1 : -1, 0);
+      }
+      touchStartRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+      };
+      touchMovedRef.current = true;
+    }
   };
 
   const handleTouchEnd = (e) => {
-    if (!touchStartRef.current || gameStatusRef.current !== 'playing') return;
+    if (!touchStartRef.current || gameStatusRef.current !== 'playing' || touchMovedRef.current) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     const absDx = Math.abs(dx);
     const absDy = Math.abs(dy);
 
-    if (Math.max(absDx, absDy) > 18) {
+    if (Math.max(absDx, absDy) > 14) {
       if (absDx > absDy) {
         slideMove(0, dx > 0 ? 1 : -1);
       } else {
@@ -432,8 +473,9 @@ export default function FindJahanaGame() {
 
     setIsSubmitting(true);
     setSubmitError('');
+    setSaveStatusMsg('');
     try {
-      const { entry, entries, source } = await submitLeaderboardScore({
+      const { entry, entries, source, outcome } = await submitLeaderboardScore({
         name: trimmed,
         score,
         mazesCleared,
@@ -442,6 +484,13 @@ export default function FindJahanaGame() {
       setLeaderboard(entries);
       setBoardSource(source);
       setLastSavedId(entry.id);
+      if (outcome === 'updated') {
+        setSaveStatusMsg(`New personal best! Updated ${entry.name}'s score to ${entry.score} pts.`);
+      } else if (outcome === 'kept-higher') {
+        setSaveStatusMsg(`Kept your higher score of ${entry.score} pts for ${entry.name}.`);
+      } else {
+        setSaveStatusMsg(`Saved ${entry.name} (${entry.score} pts) to the leaderboard!`);
+      }
       setActiveView('leaderboard');
     } catch (err) {
       setSubmitError(err.message || 'Could not save score.');
@@ -524,6 +573,12 @@ export default function FindJahanaGame() {
               )}
             </div>
           </div>
+
+          {saveStatusMsg && (
+            <div className="px-3 py-2 rounded-xl bg-[#b89562]/12 border border-[#b89562]/30 text-[11px] font-medium text-[#1d1d1f]">
+              {saveStatusMsg}
+            </div>
+          )}
 
           <div className="max-h-[320px] overflow-y-auto space-y-1.5 pr-0.5">
             {isLoadingBoard ? (
@@ -624,8 +679,9 @@ export default function FindJahanaGame() {
           {/* MAZE BOARD CONTAINER */}
           <div
             onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            className="relative mx-auto max-w-[330px] sm:max-w-[350px] aspect-square bg-[#fbfbfd] p-1.5 rounded-2xl shadow-apple-card border border-black/[0.08] select-none touch-none overflow-hidden"
+            className="relative mx-auto max-w-[350px] aspect-square bg-[#fbfbfd] p-1.5 rounded-2xl shadow-apple-card border border-black/[0.08] select-none touch-none overflow-hidden"
           >
             <div className="relative w-full h-full">
               {/* Maze Grid */}
@@ -780,56 +836,62 @@ export default function FindJahanaGame() {
             )}
           </div>
 
-          {/* TACTILE D-PAD */}
-          <div className="mt-3.5 max-w-[200px] mx-auto">
-            <div className="grid grid-cols-3 gap-1.5 items-center justify-center">
-              <div />
-              <button
-                onPointerDown={() => startHoldMove(-1, 0)}
-                onPointerUp={stopHoldMove}
-                onPointerLeave={stopHoldMove}
-                className="w-11 h-10 mx-auto rounded-xl bg-white border border-black/[0.08] active:bg-[#e8e8ed] active:scale-95 flex items-center justify-center text-[#1d1d1f] shadow-sm transition-all"
-                aria-label="Move Up"
-              >
-                <ArrowUp className="w-4 h-4" />
-              </button>
-              <div />
-
-              <button
-                onPointerDown={() => startHoldMove(0, -1)}
-                onPointerUp={stopHoldMove}
-                onPointerLeave={stopHoldMove}
-                className="w-11 h-10 mx-auto rounded-xl bg-white border border-black/[0.08] active:bg-[#e8e8ed] active:scale-95 flex items-center justify-center text-[#1d1d1f] shadow-sm transition-all"
-                aria-label="Move Left"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-
-              <button
-                onPointerDown={() => startHoldMove(1, 0)}
-                onPointerUp={stopHoldMove}
-                onPointerLeave={stopHoldMove}
-                className="w-11 h-10 mx-auto rounded-xl bg-white border border-black/[0.08] active:bg-[#e8e8ed] active:scale-95 flex items-center justify-center text-[#1d1d1f] shadow-sm transition-all"
-                aria-label="Move Down"
-              >
-                <ArrowDown className="w-4 h-4" />
-              </button>
-
-              <button
-                onPointerDown={() => startHoldMove(0, 1)}
-                onPointerUp={stopHoldMove}
-                onPointerLeave={stopHoldMove}
-                className="w-11 h-10 mx-auto rounded-xl bg-white border border-black/[0.08] active:bg-[#e8e8ed] active:scale-95 flex items-center justify-center text-[#1d1d1f] shadow-sm transition-all"
-                aria-label="Move Right"
-              >
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-[10px] text-[#86868b] mt-1.5">
-              Swipe to glide or hold arrows / WASD
+          {/* CONTROLS: Swipe-only on phones/touchscreens; D-Pad + keyboard on desktop */}
+          {isPhoneOrTouch ? (
+            <p className="text-[11px] font-medium text-[#86868b] mt-3">
+              Swipe anywhere on the maze to glide
             </p>
-          </div>
+          ) : (
+            <div className="mt-3.5 max-w-[200px] mx-auto">
+              <div className="grid grid-cols-3 gap-1.5 items-center justify-center">
+                <div />
+                <button
+                  onPointerDown={() => startHoldMove(-1, 0)}
+                  onPointerUp={stopHoldMove}
+                  onPointerLeave={stopHoldMove}
+                  className="w-11 h-10 mx-auto rounded-xl bg-white border border-black/[0.08] active:bg-[#e8e8ed] active:scale-95 flex items-center justify-center text-[#1d1d1f] shadow-sm transition-all"
+                  aria-label="Move Up"
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </button>
+                <div />
+
+                <button
+                  onPointerDown={() => startHoldMove(0, -1)}
+                  onPointerUp={stopHoldMove}
+                  onPointerLeave={stopHoldMove}
+                  className="w-11 h-10 mx-auto rounded-xl bg-white border border-black/[0.08] active:bg-[#e8e8ed] active:scale-95 flex items-center justify-center text-[#1d1d1f] shadow-sm transition-all"
+                  aria-label="Move Left"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+
+                <button
+                  onPointerDown={() => startHoldMove(1, 0)}
+                  onPointerUp={stopHoldMove}
+                  onPointerLeave={stopHoldMove}
+                  className="w-11 h-10 mx-auto rounded-xl bg-white border border-black/[0.08] active:bg-[#e8e8ed] active:scale-95 flex items-center justify-center text-[#1d1d1f] shadow-sm transition-all"
+                  aria-label="Move Down"
+                >
+                  <ArrowDown className="w-4 h-4" />
+                </button>
+
+                <button
+                  onPointerDown={() => startHoldMove(0, 1)}
+                  onPointerUp={stopHoldMove}
+                  onPointerLeave={stopHoldMove}
+                  className="w-11 h-10 mx-auto rounded-xl bg-white border border-black/[0.08] active:bg-[#e8e8ed] active:scale-95 flex items-center justify-center text-[#1d1d1f] shadow-sm transition-all"
+                  aria-label="Move Right"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="text-[10px] text-[#86868b] mt-1.5">
+                Use Arrow keys, WASD, or arrows
+              </p>
+            </div>
+          )}
         </>
       )}
     </div>
