@@ -39,7 +39,7 @@ const INVITATION_VENUES = {
     mapsButtonLabel: 'Open Location in Google Maps (Kids Park - Al Fitrah)',
     footerVenue: 'December 24, 2026 • Al Fitra Auditorium, East Kizhakkoth',
     primaryEventLabel: 'Wedding Reception:',
-    primaryEventTime: '12:30 AM',
+    primaryEventTime: '12:00 PM',
     lunchTime: '12:30 PM',
     ceremonyLabel: 'Reception Ceremony',
     calendarTitle: 'Arif & Jahana Wedding',
