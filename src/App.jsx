@@ -20,7 +20,61 @@ import PhysicsCard from './components/PhysicsCard';
 const FindJahanaGame = lazy(() => import('./components/FindJahanaGame'));
 const LimboEasterEgg = lazy(() => import('./components/LimboEasterEgg'));
 
+const INVITATION_VENUES = {
+  groom: {
+    venueName: 'Al Fitra Auditorium',
+    venueArea: 'East Kizhakkoth, Kozhikode, Kerala',
+    venueNotePrefix: 'Incorporated with Kids Park (Listed on Maps as ',
+    venueNoteHighlight: 'Kids Park - Al Fitrah',
+    venueNoteSuffix: ')',
+    mapsUrl: 'https://maps.app.goo.gl/wSeTrpgu4vWvdrwn9',
+    mapsButtonLabel: 'Open Location in Google Maps (Kids Park - Al Fitrah)',
+    footerVenue: 'December 24, 2026 • Al Fitra Auditorium, East Kizhakkoth',
+    primaryEventLabel: 'Wedding Reception:',
+    primaryEventTime: '12:30 AM',
+    lunchTime: '12:30 PM',
+    ceremonyLabel: 'Reception Ceremony',
+    calendarDetails:
+      'Wedding Reception of Arif & Jahana at Al Fitra Auditorium (Kids Park), East Kizhakkoth, Kozhikode',
+    calendarLocation: 'Kids Park - Al Fitrah, East Kizhakkoth, Kerala',
+    shareText:
+      'Join us in celebrating the wedding of Arif & Jahana on December 24, 2026 at Al Fitra Auditorium, East Kizhakkoth.',
+  },
+  bride: {
+    venueName: 'Udayagiri Convention Centre',
+    venueArea: 'Fatima Junction, Mukkam, Kozhikode, Kerala',
+    venueNotePrefix: null,
+    venueNoteHighlight: null,
+    venueNoteSuffix: null,
+    mapsUrl: 'https://maps.app.goo.gl/Rh1L99WsXtgTFzu3A',
+    mapsButtonLabel: 'Open Udayagiri Convention Centre in Google Maps',
+    footerVenue: 'December 24, 2026 • Udayagiri Convention Centre, Mukkam',
+    primaryEventLabel: 'Nikah Ceremony:',
+    primaryEventTime: '10:30 AM',
+    lunchTime: '12:00 PM',
+    ceremonyLabel: 'Nikah Ceremony',
+    calendarDetails:
+      'Nikah Ceremony of Arif & Jahana at Udayagiri Convention Centre, Fatima Junction, Mukkam, Kozhikode',
+    calendarLocation: 'Udayagiri Convention Centre, Fatima Junction, Mukkam, Kozhikode, Kerala',
+    shareText:
+      'Join us in celebrating the Nikah of Arif & Jahana on December 24, 2026 at Udayagiri Convention Centre, Fatima Junction, Mukkam.',
+  },
+};
+
+function getInvitationSideFromUrl() {
+  if (typeof window === 'undefined') return 'groom';
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+  const params = new URLSearchParams(window.location.search);
+  if (path === '/b' || path === '/bride' || path === '/brideside' || params.get('side') === 'bride') {
+    return 'bride';
+  }
+  return 'groom';
+}
+
 export default function App() {
+  const inviteSide = getInvitationSideFromUrl();
+  const venue = INVITATION_VENUES[inviteSide];
+
   const [chaosMode, setChaosMode] = useState(false);
   const [showArabicNames, setShowArabicNames] = useState(false);
   const [isReachJahanaOpen, setIsReachJahanaOpen] = useState(false);
@@ -130,14 +184,14 @@ export default function App() {
     }, 1200);
   };
 
-  const venueGoogleMapsUrl = 'https://maps.app.goo.gl/wSeTrpgu4vWvdrwn9';
+  const venueGoogleMapsUrl = venue.mapsUrl;
 
   const handleShare = async () => {
     if (navigator.share) {
       try {
         await navigator.share({
           title: 'Arif & Jahana Wedding',
-          text: 'Join us in celebrating the wedding of Arif & Jahana on December 24, 2026 at Al Fitra Auditorium, East Kizhakkoth.',
+          text: venue.shareText,
           url: window.location.href,
         });
       } catch (err) {}
@@ -149,10 +203,8 @@ export default function App() {
 
   const handleAddToCalendar = () => {
     const title = encodeURIComponent('Arif & Jahana Wedding');
-    const details = encodeURIComponent(
-      'Wedding Reception of Arif & Jahana at Al Fitra Auditorium (Kids Park), East Kizhakkoth, Kozhikode'
-    );
-    const location = encodeURIComponent('Kids Park - Al Fitrah, East Kizhakkoth, Kerala');
+    const details = encodeURIComponent(venue.calendarDetails);
+    const location = encodeURIComponent(venue.calendarLocation);
     const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=20261224T050000Z/20261224T110000Z&details=${details}&location=${location}`;
     window.open(googleCalUrl, '_blank');
   };
@@ -290,14 +342,18 @@ export default function App() {
                 </div>
                 <div>
                   <h3 className="font-serif font-bold text-sm text-[#1d1d1f]">
-                    Al Fitra Auditorium
+                    {venue.venueName}
                   </h3>
                   <p className="text-xs text-[#6e6e73] mt-1 leading-relaxed">
-                    East Kizhakkoth, Kozhikode, Kerala
+                    {venue.venueArea}
                   </p>
-                  <p className="text-[11px] text-[#86868b] mt-1 leading-normal">
-                    Incorporated with Kids Park (Listed on Maps as <span className="font-medium text-[#1d1d1f]">Kids Park - Al Fitrah</span>)
-                  </p>
+                  {venue.venueNotePrefix && (
+                    <p className="text-[11px] text-[#86868b] mt-1 leading-normal">
+                      {venue.venueNotePrefix}
+                      <span className="font-medium text-[#1d1d1f]">{venue.venueNoteHighlight}</span>
+                      {venue.venueNoteSuffix}
+                    </p>
+                  )}
                 </div>
                 <a
                   href={venueGoogleMapsUrl}
@@ -321,18 +377,18 @@ export default function App() {
                   </h3>
                   <div className="text-xs text-[#6e6e73] mt-1.5 space-y-1">
                     <p className="flex justify-between">
-                      <span>Wedding Reception:</span>
-                      <strong className="text-[#1d1d1f]">12:30 AM</strong>
+                      <span>{venue.primaryEventLabel}</span>
+                      <strong className="text-[#1d1d1f]">{venue.primaryEventTime}</strong>
                     </p>
                     <p className="flex justify-between">
                       <span>Traditional Lunch:</span>
-                      <strong className="text-[#1d1d1f]">12:30 PM</strong>
+                      <strong className="text-[#1d1d1f]">{venue.lunchTime}</strong>
                     </p>
                   </div>
                 </div>
                 <div className="text-[11px] text-[#86868b] pt-1 flex items-center gap-1">
                   <CheckCircle className="w-3.5 h-3.5 text-[#b89562]" />
-                  <span>Reception Ceremony</span>
+                  <span>{venue.ceremonyLabel}</span>
                 </div>
               </div>
             </div>
@@ -345,7 +401,7 @@ export default function App() {
                 rel="noopener noreferrer"
                 className="w-full block py-3 rounded-2xl bg-[#f5f5f7] hover:bg-[#e8e8ed] text-[#1d1d1f] text-xs font-semibold tracking-wide transition-colors border border-black/[0.04]"
               >
-                Open Location in Google Maps (Kids Park - Al Fitrah)
+                {venue.mapsButtonLabel}
               </a>
             </div>
           </section>
@@ -362,7 +418,7 @@ export default function App() {
             Arif & Jahana
           </p>
           <p className="text-[11px] text-[#86868b]">
-            December 24, 2026 • Al Fitra Auditorium, East Kizhakkoth
+            {venue.footerVenue}
           </p>
           <p className="text-[10px] text-[#86868b]/70">
             A celebration of love, barakah, and togetherness
