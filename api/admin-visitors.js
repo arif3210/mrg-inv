@@ -25,10 +25,17 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  const { enabled } = getSupabaseServerConfig();
+  const { enabled, isPublishableKey } = getSupabaseServerConfig();
   if (!enabled) {
     return res.status(503).json({
       error: 'Supabase service credentials are not configured.',
+    });
+  }
+
+  if (isPublishableKey) {
+    return res.status(503).json({
+      error:
+        'Wrong Supabase key configured: SUPABASE_SERVICE_ROLE_KEY is set to a publishable key (sb_publishable_...). Replace it with your Secret key (sb_secret_...) or Legacy service_role key.',
     });
   }
 
@@ -40,7 +47,18 @@ export default async function handler(req, res) {
     });
 
     if (!dbRes.ok) {
-      return res.status(502).json({ error: 'Failed to load visitor analytics.' });
+      let detail = '';
+      try {
+        const errJson = await dbRes.json();
+        detail = errJson?.message || errJson?.error || '';
+      } catch {
+        detail = '';
+      }
+      return res.status(502).json({
+        error: detail
+          ? `Failed to load visitor analytics (Supabase ${dbRes.status}: ${detail})`
+          : `Failed to load visitor analytics (Supabase HTTP ${dbRes.status}).`,
+      });
     }
 
     const rows = await dbRes.json();

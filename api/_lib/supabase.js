@@ -12,6 +12,7 @@ export function getSupabaseServerConfig() {
   return {
     url,
     serviceKey,
+    isPublishableKey: serviceKey.startsWith('sb_publishable_'),
     enabled: Boolean(url && serviceKey),
   };
 }

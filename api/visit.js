@@ -23,9 +23,9 @@ export default async function handler(req, res) {
     return res.status(204).end();
   }
 
-  const { enabled } = getSupabaseServerConfig();
-  if (!enabled) {
-    // Gracefully no-op if analytics database key is not configured yet
+  const { enabled, isPublishableKey } = getSupabaseServerConfig();
+  if (!enabled || isPublishableKey) {
+    // Gracefully no-op if analytics secret key is missing or mistakenly set to sb_publishable_
     return res.status(202).json({ ok: false, skipped: 'analytics-not-configured' });
   }
 
