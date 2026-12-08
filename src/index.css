@@ -75,6 +75,43 @@
   border-color: rgba(0, 0, 0, 0.14);
 }
 
+/* Bride Side Light Blue Theme */
+.theme-bride {
+  background: linear-gradient(180deg, #e7f2fc 0%, #f3f8fe 52%, #ebf4fc 100%);
+  color: #162b42;
+}
+
+.theme-bride .apple-card {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(91, 155, 213, 0.22);
+  box-shadow: 0 8px 28px -4px rgba(56, 122, 184, 0.09), 0 2px 6px -1px rgba(56, 122, 184, 0.04);
+}
+
+.theme-bride .apple-card:hover {
+  box-shadow: 0 20px 40px -12px rgba(43, 108, 176, 0.14), 0 2px 6px rgba(43, 108, 176, 0.05);
+  border-color: rgba(74, 142, 200, 0.42);
+}
+
+.theme-bride .apple-pill-btn {
+  background: #2b6cb0;
+  color: #ffffff;
+}
+
+.theme-bride .apple-pill-btn:hover {
+  background: #215793;
+}
+
+.theme-bride .apple-secondary-btn {
+  background: rgba(91, 155, 213, 0.12);
+  color: #1a365d;
+  border-color: rgba(74, 142, 200, 0.24);
+}
+
+.theme-bride .apple-secondary-btn:hover {
+  background: rgba(91, 155, 213, 0.22);
+  border-color: rgba(74, 142, 200, 0.38);
+}
+
 canvas#sparkle-canvas {
   touch-action: none;
 }

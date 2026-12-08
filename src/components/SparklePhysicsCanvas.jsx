@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
-export default function SparklePhysicsCanvas() {
+export default function SparklePhysicsCanvas({ theme = 'groom' }) {
   const canvasRef = useRef(null);
   const particlesRef = useRef([]);
   const mouseRef = useRef({ x: -1000, y: -1000, vx: 0, vy: 0, lastX: 0, lastY: 0, isDown: false });
@@ -27,17 +27,20 @@ export default function SparklePhysicsCanvas() {
     const particleCount = window.innerWidth < 768 ? 140 : 260;
     const particles = [];
 
-    // Different shining levels:
-    // 0: Fine matte ivory/sand grain
-    // 1: Champagne gold shimmer
-    // 2: Radiant golden crystal
-    // 3: Brilliant diamond/specular highlight (intense glint)
-    const shinePalettes = [
-      { color: 'rgba(215, 200, 175, 0.50)', coreColor: 'rgba(235, 225, 205, 0.70)', blur: 0 },
-      { color: 'rgba(200, 165, 110, 0.65)', coreColor: 'rgba(240, 215, 170, 0.85)', blur: 2 },
-      { color: 'rgba(184, 149, 98, 0.85)',  coreColor: 'rgba(255, 235, 195, 0.95)', blur: 3 },
-      { color: 'rgba(255, 255, 255, 0.95)', coreColor: 'rgba(255, 255, 255, 1.0)',  blur: 4 },
-    ];
+    const shinePalettes =
+      theme === 'bride'
+        ? [
+            { color: 'rgba(186, 220, 250, 0.55)', coreColor: 'rgba(224, 242, 254, 0.78)', blur: 0 },
+            { color: 'rgba(125, 185, 236, 0.70)', coreColor: 'rgba(191, 224, 255, 0.90)', blur: 2 },
+            { color: 'rgba(74, 142, 200, 0.85)', coreColor: 'rgba(219, 238, 255, 0.96)', blur: 3 },
+            { color: 'rgba(255, 255, 255, 0.96)', coreColor: 'rgba(255, 255, 255, 1.0)', blur: 4 },
+          ]
+        : [
+            { color: 'rgba(215, 200, 175, 0.50)', coreColor: 'rgba(235, 225, 205, 0.70)', blur: 0 },
+            { color: 'rgba(200, 165, 110, 0.65)', coreColor: 'rgba(240, 215, 170, 0.85)', blur: 2 },
+            { color: 'rgba(184, 149, 98, 0.85)',  coreColor: 'rgba(255, 235, 195, 0.95)', blur: 3 },
+            { color: 'rgba(255, 255, 255, 0.95)', coreColor: 'rgba(255, 255, 255, 1.0)',  blur: 4 },
+          ];
 
     const createCrystal = (x, y, isDispersed = false) => {
       const shineLevel = Math.random() < 0.45 ? 0 : Math.random() < 0.75 ? 1 : Math.random() < 0.92 ? 2 : 3;
@@ -211,7 +214,7 @@ export default function SparklePhysicsCanvas() {
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointerup', handlePointerUp);
     };
-  }, []);
+  }, [theme]);
 
   return (
     <canvas

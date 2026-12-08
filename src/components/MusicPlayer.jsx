@@ -3,7 +3,8 @@ import { Volume2, VolumeX, Music, AlertCircle, Loader2 } from 'lucide-react';
 
 const DEFAULT_VOLUME = 0.28; // Comfortable ambient volume (28%)
 
-export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
+export default function MusicPlayer({ audioSrc = '/music.mp3', theme = 'groom' }) {
+  const isBride = theme === 'bride';
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
@@ -150,7 +151,11 @@ export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
         <div
           className={`flex items-center gap-2 px-3.5 py-2 rounded-full transition-all duration-300 shadow-apple-pill border ${
             isPlaying
-              ? 'bg-[#1d1d1f] text-white border-transparent'
+              ? isBride
+                ? 'bg-[#2b6cb0] text-white border-transparent'
+                : 'bg-[#1d1d1f] text-white border-transparent'
+              : isBride
+              ? 'bg-white/90 backdrop-blur-md text-[#162b42] border-[#7bb5e6]/35 hover:border-[#4a8ec8]/60'
               : 'bg-white/90 backdrop-blur-md text-[#1d1d1f] border-black/[0.08] hover:border-black/[0.18]'
           }`}
         >
@@ -163,7 +168,11 @@ export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
             {/* Animated Equalizer, Spinner or Music Note */}
             <div className="relative flex items-center justify-center w-4 h-4">
               {isLoading ? (
-                <Loader2 className="w-3.5 h-3.5 text-[#b89562] animate-spin" />
+                <Loader2
+                  className={`w-3.5 h-3.5 animate-spin ${
+                    isBride ? 'text-[#4a8ec8]' : 'text-[#b89562]'
+                  }`}
+                />
               ) : isPlaying ? (
                 <div className="flex items-end gap-0.5 h-3">
                   <span className="w-0.5 bg-white animate-[pulse_0.6s_ease-in-out_infinite] h-full" />
@@ -171,7 +180,7 @@ export default function MusicPlayer({ audioSrc = '/music.mp3' }) {
                   <span className="w-0.5 bg-white animate-[pulse_0.8s_ease-in-out_infinite_0.4s] h-4/5" />
                 </div>
               ) : (
-                <Music className="w-3.5 h-3.5 text-[#1d1d1f]" />
+                <Music className={`w-3.5 h-3.5 ${isBride ? 'text-[#2b6cb0]' : 'text-[#1d1d1f]'}`} />
               )}
             </div>
 
