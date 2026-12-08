@@ -26,15 +26,17 @@ export default function SparklePhysicsCanvas({ theme = 'groom' }) {
     const isWinter = theme === 'bride';
 
     // Number of sand crystals / winter snowflakes
-    const particleCount = window.innerWidth < 768 ? 140 : 260;
+    const particleCount = isWinter
+      ? window.innerWidth < 768 ? 90 : 150
+      : window.innerWidth < 768 ? 140 : 260;
     const particles = [];
 
     const shinePalettes = isWinter
       ? [
-          { color: 'rgba(255, 255, 255, 0.72)', coreColor: 'rgba(240, 249, 255, 0.92)', blur: 1 },
-          { color: 'rgba(219, 238, 255, 0.78)', coreColor: 'rgba(255, 255, 255, 0.96)', blur: 2 },
-          { color: 'rgba(147, 197, 253, 0.86)', coreColor: 'rgba(255, 255, 255, 0.98)', blur: 3 },
-          { color: 'rgba(255, 255, 255, 0.98)', coreColor: 'rgba(255, 255, 255, 1.0)',  blur: 5 },
+          { color: 'rgba(186, 230, 253, 0.72)', coreColor: 'rgba(255, 255, 255, 0.92)', blur: 0 },
+          { color: 'rgba(147, 197, 253, 0.75)', coreColor: 'rgba(255, 255, 255, 0.96)', blur: 0 },
+          { color: 'rgba(96, 165, 250, 0.78)',  coreColor: 'rgba(255, 255, 255, 0.98)', blur: 0 },
+          { color: 'rgba(59, 130, 246, 0.55)',  coreColor: 'rgba(255, 255, 255, 1.0)',  blur: 0 },
         ]
       : [
           { color: 'rgba(215, 200, 175, 0.50)', coreColor: 'rgba(235, 225, 205, 0.70)', blur: 0 },
@@ -43,23 +45,25 @@ export default function SparklePhysicsCanvas({ theme = 'groom' }) {
           { color: 'rgba(255, 255, 255, 0.95)', coreColor: 'rgba(255, 255, 255, 1.0)',  blur: 4 },
         ];
 
-    const drawSnowflake = (x, y, radius, rotation, strokeColor) => {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(rotation);
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = Math.max(0.8, radius * 0.18);
-      ctx.lineCap = 'round';
+    const drawSnowflake = (ctxArg, x, y, radius, rotation, strokeColor, haloColor) => {
+      ctxArg.translate(x, y);
+      ctxArg.rotate(rotation);
+      ctxArg.lineCap = 'round';
+      ctxArg.beginPath();
       for (let arm = 0; arm < 3; arm++) {
-        ctx.save();
-        ctx.rotate((arm * Math.PI) / 3);
-        ctx.beginPath();
-        ctx.moveTo(-radius, 0);
-        ctx.lineTo(radius, 0);
-        ctx.stroke();
-        ctx.restore();
+        const angle = (arm * Math.PI) / 3;
+        const dx = Math.cos(angle) * radius;
+        const dy = Math.sin(angle) * radius;
+        ctxArg.moveTo(-dx, -dy);
+        ctxArg.lineTo(dx, dy);
       }
-      ctx.restore();
+      // Subtle icy halo then crisp white crystal core (no expensive shadowBlur)
+      ctxArg.strokeStyle = haloColor;
+      ctxArg.lineWidth = Math.max(1.6, radius * 0.36);
+      ctxArg.stroke();
+      ctxArg.strokeStyle = strokeColor;
+      ctxArg.lineWidth = Math.max(0.8, radius * 0.18);
+      ctxArg.stroke();
     };
 
     const createCrystal = (x, y, isDispersed = false) => {
@@ -198,7 +202,7 @@ export default function SparklePhysicsCanvas({ theme = 'groom' }) {
 
         if (isWinter && p.shineLevel >= 2) {
           p.rotation += p.rotationSpeed;
-          drawSnowflake(ctx, p.x, p.y, p.size, p.rotation, p.palette.coreColor);
+          drawSnowflake(ctx, p.x, p.y, p.size, p.rotation, p.palette.coreColor, p.palette.color);
         } else if (!isWinter && p.shineLevel === 3 && twinkle > 0.25) {
           ctx.fillStyle = '#ffffff';
           const glintSize = p.size * 1.85;

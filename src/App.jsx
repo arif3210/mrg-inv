@@ -103,7 +103,7 @@ export default function App() {
     document.title = venue.pageTitle;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isBride ? '#dceeff' : '#ffffff');
+      themeMeta.setAttribute('content', isBride ? '#e4f0fc' : '#ffffff');
     }
   }, [isBride, venue.pageTitle]);
 
