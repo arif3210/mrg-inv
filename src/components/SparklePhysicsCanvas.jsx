@@ -23,31 +23,55 @@ export default function SparklePhysicsCanvas({ theme = 'groom' }) {
 
     window.addEventListener('resize', handleResize);
 
-    // Number of sand crystals
+    const isWinter = theme === 'bride';
+
+    // Number of sand crystals / winter snowflakes
     const particleCount = window.innerWidth < 768 ? 140 : 260;
     const particles = [];
 
-    const shinePalettes =
-      theme === 'bride'
-        ? [
-            { color: 'rgba(186, 220, 250, 0.55)', coreColor: 'rgba(224, 242, 254, 0.78)', blur: 0 },
-            { color: 'rgba(125, 185, 236, 0.70)', coreColor: 'rgba(191, 224, 255, 0.90)', blur: 2 },
-            { color: 'rgba(74, 142, 200, 0.85)', coreColor: 'rgba(219, 238, 255, 0.96)', blur: 3 },
-            { color: 'rgba(255, 255, 255, 0.96)', coreColor: 'rgba(255, 255, 255, 1.0)', blur: 4 },
-          ]
-        : [
-            { color: 'rgba(215, 200, 175, 0.50)', coreColor: 'rgba(235, 225, 205, 0.70)', blur: 0 },
-            { color: 'rgba(200, 165, 110, 0.65)', coreColor: 'rgba(240, 215, 170, 0.85)', blur: 2 },
-            { color: 'rgba(184, 149, 98, 0.85)',  coreColor: 'rgba(255, 235, 195, 0.95)', blur: 3 },
-            { color: 'rgba(255, 255, 255, 0.95)', coreColor: 'rgba(255, 255, 255, 1.0)',  blur: 4 },
-          ];
+    const shinePalettes = isWinter
+      ? [
+          { color: 'rgba(255, 255, 255, 0.72)', coreColor: 'rgba(240, 249, 255, 0.92)', blur: 1 },
+          { color: 'rgba(219, 238, 255, 0.78)', coreColor: 'rgba(255, 255, 255, 0.96)', blur: 2 },
+          { color: 'rgba(147, 197, 253, 0.86)', coreColor: 'rgba(255, 255, 255, 0.98)', blur: 3 },
+          { color: 'rgba(255, 255, 255, 0.98)', coreColor: 'rgba(255, 255, 255, 1.0)',  blur: 5 },
+        ]
+      : [
+          { color: 'rgba(215, 200, 175, 0.50)', coreColor: 'rgba(235, 225, 205, 0.70)', blur: 0 },
+          { color: 'rgba(200, 165, 110, 0.65)', coreColor: 'rgba(240, 215, 170, 0.85)', blur: 2 },
+          { color: 'rgba(184, 149, 98, 0.85)',  coreColor: 'rgba(255, 235, 195, 0.95)', blur: 3 },
+          { color: 'rgba(255, 255, 255, 0.95)', coreColor: 'rgba(255, 255, 255, 1.0)',  blur: 4 },
+        ];
+
+    const drawSnowflake = (x, y, radius, rotation, strokeColor) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = Math.max(0.8, radius * 0.18);
+      ctx.lineCap = 'round';
+      for (let arm = 0; arm < 3; arm++) {
+        ctx.save();
+        ctx.rotate((arm * Math.PI) / 3);
+        ctx.beginPath();
+        ctx.moveTo(-radius, 0);
+        ctx.lineTo(radius, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    };
 
     const createCrystal = (x, y, isDispersed = false) => {
       const shineLevel = Math.random() < 0.45 ? 0 : Math.random() < 0.75 ? 1 : Math.random() < 0.92 ? 2 : 3;
       const palette = shinePalettes[shineLevel];
-      
-      const size = Math.random() * 1.3 + 0.85;
-      const terminalVelocity = Math.random() * 1.3 + 0.8;
+
+      const size = isWinter
+        ? shineLevel >= 2
+          ? Math.random() * 2.2 + 2.4
+          : Math.random() * 1.8 + 1.1
+        : Math.random() * 1.3 + 0.85;
+      const terminalVelocity = isWinter ? Math.random() * 0.9 + 0.55 : Math.random() * 1.3 + 0.8;
 
       return {
         x: x ?? Math.random() * width,
@@ -58,14 +82,16 @@ export default function SparklePhysicsCanvas({ theme = 'groom' }) {
         size,
         shineLevel,
         palette,
+        rotation: Math.random() * Math.PI * 2,
+        rotationSpeed: (Math.random() - 0.5) * 0.025,
         // Natural swaying / flutter motion
         swayPhase: Math.random() * Math.PI * 2,
         swaySpeed: Math.random() * 0.02 + 0.012,
-        swayAmplitude: Math.random() * 0.45 + 0.15,
+        swayAmplitude: isWinter ? Math.random() * 0.65 + 0.25 : Math.random() * 0.45 + 0.15,
         // Twinkle / glint animation
         twinklePhase: Math.random() * Math.PI * 2,
         twinkleSpeed: Math.random() * 0.05 + 0.02,
-        baseAlpha: Math.random() * 0.35 + 0.45,
+        baseAlpha: isWinter ? Math.random() * 0.35 + 0.55 : Math.random() * 0.35 + 0.45,
         alpha: 0.7,
       };
     };
@@ -159,7 +185,7 @@ export default function SparklePhysicsCanvas({ theme = 'groom' }) {
           p.vy = p.terminalVelocity;
         }
 
-        // DRAW SAND CRYSTAL
+        // DRAW WINTER SNOWFLAKE OR SAND CRYSTAL
         ctx.save();
         ctx.globalAlpha = p.alpha;
 
@@ -170,8 +196,10 @@ export default function SparklePhysicsCanvas({ theme = 'groom' }) {
 
         ctx.fillStyle = p.palette.color;
 
-        // Faceted crystal glint
-        if (p.shineLevel === 3 && twinkle > 0.25) {
+        if (isWinter && p.shineLevel >= 2) {
+          p.rotation += p.rotationSpeed;
+          drawSnowflake(ctx, p.x, p.y, p.size, p.rotation, p.palette.coreColor);
+        } else if (!isWinter && p.shineLevel === 3 && twinkle > 0.25) {
           ctx.fillStyle = '#ffffff';
           const glintSize = p.size * 1.85;
           ctx.beginPath();

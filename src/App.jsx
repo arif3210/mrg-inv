@@ -4,6 +4,7 @@ import {
   MapPin,
   Clock,
   Sparkles,
+  Snowflake,
   Trophy,
   X,
   Share2,
@@ -11,16 +12,15 @@ import {
   CheckCircle,
   CalendarPlus
 } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 import SparklePhysicsCanvas from './components/SparklePhysicsCanvas';
 import MusicPlayer from './components/MusicPlayer';
 import CountdownTimer from './components/CountdownTimer';
 import PhysicsCard from './components/PhysicsCard';
-import { trackVisit } from './utils/visitTracker';
 
 // Lazy load heavy/secondary overlays so initial site load remains crisp
 const FindJahanaGame = lazy(() => import('./components/FindJahanaGame'));
 const LimboEasterEgg = lazy(() => import('./components/LimboEasterEgg'));
-const AdminPortal = lazy(() => import('./components/AdminPortal'));
 
 const INVITATION_VENUES = {
   groom: {
@@ -95,41 +95,24 @@ function getInvitationSideFromUrl() {
 }
 
 export default function App() {
-  const pathname = getNormalizedPathname();
-  const isAdminRoute = pathname === '/admin';
   const inviteSide = getInvitationSideFromUrl();
   const isBride = inviteSide === 'bride';
   const venue = INVITATION_VENUES[inviteSide];
 
   useEffect(() => {
-    if (isAdminRoute) {
-      document.title = 'Admin Portal — Visitor Analytics';
-      return;
-    }
-
     document.title = venue.pageTitle;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isBride ? '#e7f2fc' : '#ffffff');
+      themeMeta.setAttribute('content', isBride ? '#dceeff' : '#ffffff');
     }
-    trackVisit({ route: pathname, side: inviteSide });
-  }, [isAdminRoute, isBride, inviteSide, pathname, venue.pageTitle]);
+  }, [isBride, venue.pageTitle]);
 
-  if (isAdminRoute) {
-    return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
-            Loading Admin Portal...
-          </div>
-        }
-      >
-        <AdminPortal />
-      </Suspense>
-    );
-  }
-
-  return <WeddingInvitation inviteSide={inviteSide} venue={venue} />;
+  return (
+    <>
+      <WeddingInvitation inviteSide={inviteSide} venue={venue} />
+      <Analytics />
+    </>
+  );
 }
 
 function WeddingInvitation({ inviteSide, venue }) {
@@ -373,6 +356,7 @@ function WeddingInvitation({ inviteSide, venue }) {
               <span className={`font-sans text-xs sm:text-sm font-semibold tracking-wide ${headingText}`}>
                 December 24, 2026
               </span>
+              {isBride && <Snowflake className={`w-3.5 h-3.5 ${accentText}`} />}
             </div>
 
             {/* Live Countdown */}
@@ -514,7 +498,7 @@ function WeddingInvitation({ inviteSide, venue }) {
         <footer className={`text-center space-y-2 pt-8 pb-10 text-xs ${mutedText}`}>
           <div className={`flex items-center justify-center gap-2 ${accentText}`}>
             <span className={`h-[1px] w-6 ${dividerLine}`} />
-            <Sparkles className="w-3 h-3" />
+            {isBride ? <Snowflake className="w-3.5 h-3.5" /> : <Sparkles className="w-3 h-3" />}
             <span className={`h-[1px] w-6 ${dividerLine}`} />
           </div>
           <p className={`font-luxury text-xl font-normal tracking-wide ${headingText}`}>
